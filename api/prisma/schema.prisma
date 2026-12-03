@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
+enum VisitStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum QueueStatus {
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum JourneyStageType {
+  REGISTRATION
+  TRIAGE
+  CONSULTATION
+  LABORATORY
+  PHARMACY
+  CHECKOUT
+}
+
+enum JourneyStageStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+}
+
+model Patient {
+  id            String   @id @default(cuid())
+  patientNumber String   @unique
+  fullName      String
+  phone         String?
+  createdAt     DateTime @default(now())
+
+  appointments Appointment[]
+  visits       PatientVisit[]
+}
+
+model Department {
+  id   String @id @default(cuid())
+  name String @unique
+
+  appointments Appointment[]
+  queueEntries QueueEntry[]
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  patientId    String
+  departmentId String
+  scheduledAt  DateTime
+  status       AppointmentStatus @default(SCHEDULED)
+  createdAt    DateTime          @default(now())
+
+  patient    Patient       @relation(fields: [patientId], references: [id])
+  department Department    @relation(fields: [departmentId], references: [id])
+  visit      PatientVisit?
+}
+
+model PatientVisit {
+  id            String      @id @default(cuid())
+  patientId     String
+  appointmentId String?     @unique
+  checkedInAt   DateTime    @default(now())
+  status        VisitStatus @default(ACTIVE)
+
+  patient       Patient        @relation(fields: [patientId], references: [id])
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id])
+  queueEntries  QueueEntry[]
+  journeyStages JourneyStage[]
+}
+
+model QueueEntry {
+  id           String      @id @default(cuid())
+  visitId      String
+  departmentId String
+  status       QueueStatus @default(WAITING)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  visit      PatientVisit @relation(fields: [visitId], references: [id])
+  department Department   @relation(fields: [departmentId], references: [id])
+}
+
+model JourneyStage {
+  id        String             @id @default(cuid())
+  visitId   String
+  stage     JourneyStageType
+  status    JourneyStageStatus @default(PENDING)
+  updatedAt DateTime           @updatedAt
+
+  visit PatientVisit @relation(fields: [visitId], references: [id])
+
+  @@unique([visitId, stage])
+}
