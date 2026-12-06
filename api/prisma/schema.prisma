@@ -41,16 +41,7 @@ enum JourneyStageStatus {
   SKIPPED
 }
 
-model Patient {
-  id            String   @id @default(cuid())
-  patientNumber String   @unique
-  fullName      String
-  phone         String?
-  createdAt     DateTime @default(now())
 
-  appointments Appointment[]
-  visits       PatientVisit[]
-}
 
 model Department {
   id   String @id @default(cuid())
@@ -58,6 +49,34 @@ model Department {
 
   appointments Appointment[]
   queueEntries QueueEntry[]
+}
+
+model Patient {
+  id                   String   @id @default(cuid())
+  patientNumber        String   @unique
+
+  // Patient names
+  fullName             String
+  firstName            String?
+  lastName             String?
+
+  // Personal information
+  dateOfBirth          DateTime?
+  gender               String?
+
+  // Contact information
+  phone                String?
+  email                String?
+  address              String?
+
+  // Emergency contact
+  emergencyContactName  String?
+  emergencyContactPhone String?
+
+  createdAt            DateTime @default(now())
+
+  appointments         Appointment[]
+  visits               PatientVisit[]
 }
 
 model Appointment {
@@ -108,4 +127,22 @@ model JourneyStage {
   visit PatientVisit @relation(fields: [visitId], references: [id])
 
   @@unique([visitId, stage])
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  RECEPTIONIST
+  LAB_TECHNICIAN
+  PHARMACIST
+}
+
+model User {
+  id           String   @id @default(cuid())
+  fullName     String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(RECEPTIONIST)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

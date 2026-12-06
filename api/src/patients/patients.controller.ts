@@ -5,48 +5,64 @@ import {
     Get,
     Param,
     Post,
-    NotFoundException,
+    Patch,
     Query,
     BadRequestException,
+    UseGuards,
 } from '@nestjs/common';
 
+import { Role } from '@prisma/client';
 import { PatientsService } from './patients.service';
-import { CreatePatientDto } from './create-patient.dto';
+import { CreatePatientDto } from './dto/create-patient.dto';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 
 @Controller('patients')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class PatientsController {
-    constructor(private patientsService: PatientsService) { }
+    constructor(private readonly patientsService: PatientsService) { }
 
+    // Register a new patient
     @Post()
-    create(@Body() createPatientDto: CreatePatientDto) {
-        return this.patientsService.create(createPatientDto);
+    @Roles(Role.ADMIN, Role.RECEPTIONIST)
+    create(@Body() dto: CreatePatientDto) {
+        return this.patientsService.create(dto);
     }
 
+    // Get all patients
     @Get()
+    @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST)
     findAll() {
         return this.patientsService.findAll();
     }
 
-    // Keep this route before @Get(':id')
+    // Search patients by name or patient number
     @Get('search')
+    @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST)
     search(@Query('q') query: string) {
-        if (!query || !query.trim()) {
-            throw new BadRequestException(
-                'Please provide a search term using ?q=',
-            );
+        if (!query?.trim()) {
+            throw new BadRequestException('Search query is required.');
         }
 
         return this.patientsService.search(query.trim());
     }
 
+    // Get one patient
     @Get(':id')
-    async findOne(@Param('id') id: string) {
-        const patient = await this.patientsService.findOne(id);
+    @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST)
+    findOne(@Param('id') id: string) {
+        return this.patientsService.findOne(id);
+    }
 
-        if (!patient) {
-            throw new NotFoundException('Patient not found');
-        }
-
-        return patient;
+    // Update patient details
+    @Patch(':id')
+    @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST)
+    update(
+        @Param('id') id: string,
+        @Body() dto: Partial<CreatePatientDto>,
+    ) {
+        return this.patientsService.update(id, dto);
     }
 }
