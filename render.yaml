@@ -17,7 +17,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CLIENT_ORIGIN
-        value: https://clinicflow-web.onrender.com
+        value: https://clinicflow-web-mdjy.onrender.com
 
   - type: web
     name: clinicflow-web
@@ -27,7 +27,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://clinicflow-api.onrender.com/api/v1
+        value: https://clinicflow-api-mdjy.onrender.com/api/v1
 
 databases:
   - name: clinicflow-db
