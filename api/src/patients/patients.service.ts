@@ -33,4 +33,28 @@ export class PatientsService {
             where: { id },
         });
     }
+
+    async search(query: string) {
+        return this.prisma.patient.findMany({
+            where: {
+                OR: [
+                    {
+                        fullName: {
+                            contains: query,
+                            mode: 'insensitive',
+                        },
+                    },
+                    {
+                        patientNumber: {
+                            contains: query,
+                            mode: 'insensitive',
+                        },
+                    },
+                ],
+            },
+            orderBy: {
+                createdAt: 'desc',
+            },
+        });
+    }
 }

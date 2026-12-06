@@ -6,6 +6,8 @@ import {
     Param,
     Post,
     NotFoundException,
+    Query,
+    BadRequestException,
 } from '@nestjs/common';
 
 import { PatientsService } from './patients.service';
@@ -23,6 +25,18 @@ export class PatientsController {
     @Get()
     findAll() {
         return this.patientsService.findAll();
+    }
+
+    // Keep this route before @Get(':id')
+    @Get('search')
+    search(@Query('q') query: string) {
+        if (!query || !query.trim()) {
+            throw new BadRequestException(
+                'Please provide a search term using ?q=',
+            );
+        }
+
+        return this.patientsService.search(query.trim());
     }
 
     @Get(':id')
