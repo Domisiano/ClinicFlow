@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: clinicflow-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: api
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npx prisma db push && npm run start:prod
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: clinicflow-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        value: https://clinicflow-web.onrender.com
+
+  - type: web
+    name: clinicflow-web
+    runtime: static
+    region: frankfurt
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://clinicflow-api.onrender.com/api/v1
+
+databases:
+  - name: clinicflow-db
+    databaseName: clinicflow
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
