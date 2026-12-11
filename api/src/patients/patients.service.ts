@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 
 import { randomBytes } from 'crypto';
-import { Prisma, Role } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 
@@ -16,11 +16,11 @@ export class PatientsService {
     constructor(private readonly prisma: PrismaService) { }
 
     private generatePatientNumber(): string {
-        const year = new Date().getFullYear();
-        const code = randomBytes(3).toString('hex').toUpperCase();
+    const year = new Date().getFullYear();
+    const code = randomBytes(6).toString('hex').toUpperCase();
 
-        return `CLF-${year}-${code}`;
-    }
+    return `CLF-${year}-${code}`;
+}
 
     async create(dto: CreatePatientDto) {
         const {
@@ -63,7 +63,9 @@ export class PatientsService {
             );
         }
 
-        return this.prisma.patient.create({
+        for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+        return await this.prisma.patient.create({
             data: {
                 patientNumber: this.generatePatientNumber(),
                 fullName: `${firstName.trim()} ${lastName.trim()}`,
@@ -74,10 +76,40 @@ export class PatientsService {
                 phone: phone.trim(),
                 email: email?.trim() || null,
                 address: address?.trim() || null,
-                emergencyContactName: emergencyContactName?.trim() || null,
-                emergencyContactPhone: emergencyContactPhone?.trim() || null,
+                emergencyContactName:
+                    emergencyContactName?.trim() || null,
+                emergencyContactPhone:
+                    emergencyContactPhone?.trim() || null,
             },
         });
+    } catch (error) {
+        if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002'
+        ) {
+            const target = error.meta?.target;
+            const fields = Array.isArray(target)
+                ? target
+                : [target];
+
+            if (fields.includes('patientNumber') && attempt < 5) {
+                continue;
+            }
+
+            if (fields.includes('phone')) {
+                throw new ConflictException(
+                    'A patient with this phone number already exists.',
+                );
+            }
+        }
+
+        throw error;
+    }
+}
+
+throw new ConflictException(
+    'Unable to generate a unique patient number. Please try again.',
+);
     }
 
     async findAll() {
