@@ -1,22 +1,51 @@
 
 import {
+    IsString,
     IsNotEmpty,
     IsOptional,
-    IsString,
+    IsEmail,
+    IsDateString,
+    MinLength,
     MaxLength,
-    Matches,
 } from 'class-validator';
 
 export class CreatePatientDto {
     @IsString()
-    @IsNotEmpty({ message: 'Patient name is required' })
-    @MaxLength(100)
-    fullName: string;
+    @IsNotEmpty()
+    @MinLength(2)
+    @MaxLength(50)
+    firstName: string;
+
+    @IsString()
+    @IsNotEmpty()
+    @MinLength(2)
+    @MaxLength(50)
+    lastName: string;
+
+    @IsDateString()
+    dateOfBirth: string;
+
+    @IsString()
+    @IsNotEmpty()
+    gender: string;
+
+    @IsString()
+    @IsNotEmpty()
+    phone: string;
+
+    @IsOptional()
+    @IsEmail()
+    email?: string;
 
     @IsOptional()
     @IsString()
-    @Matches(/^\+?[0-9\s()-]{7,20}$/, {
-        message: 'Enter a valid phone number',
-    })
-    phone?: string;
+    address?: string;
+
+    @IsOptional()
+    @IsString()
+    emergencyContactName?: string;
+
+    @IsOptional()
+    @IsString()
+    emergencyContactPhone?: string;
 }
